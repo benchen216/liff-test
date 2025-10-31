@@ -1,0 +1,51 @@
+// Prisma Schema for LIFF Invite System
+// Run: npx prisma init
+// Then: npx prisma migrate dev --name init
+
+datasource db {
+  provider = "postgresql" // or "mysql", "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String      @id @default(cuid())
+  lineUserId    String      @unique
+  displayName   String
+  inviteCode    String      @unique
+  points        Int         @default(0)
+  createdAt     DateTime    @default(now())
+  
+  // 我邀請的人
+  invitedUsers  Referral[]  @relation("Inviter")
+  // 邀請我的人
+  invitedBy     Referral?   @relation("Invitee")
+}
+
+model Referral {
+  id              String    @id @default(cuid())
+  inviterId       String
+  inviteeId       String    @unique
+  rewardGiven     Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  
+  inviter         User      @relation("Inviter", fields: [inviterId], references: [id])
+  invitee         User      @relation("Invitee", fields: [inviteeId], references: [id])
+  
+  @@index([inviterId])
+}
+
+model InviteLog {
+  id          String    @id @default(cuid())
+  userId      String
+  action      String    // 'share', 'click', 'accept'
+  inviteCode  String
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  
+  @@index([userId])
+  @@index([inviteCode])
+}
